@@ -222,8 +222,8 @@ signed, but it is written by the signer, so the holder of a compromised key can
 write any date. It cannot be used to prove that a container was created before
 the compromise. For this reason, containers signed by a revoked key are treated
 as untrusted unless the recipient has another proof of when they were received.
-A revocation workflow implemented in code is planned in the key management work
-(D6).
+The revocation workflow is implemented in D6 (keyring, revocation notices and
+trusted signers); see `D6-Key-Management/docs/key_management_d6.md`.
 
 ### Key fingerprint versus authenticated identity
 
