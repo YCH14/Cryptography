@@ -300,8 +300,8 @@ Running them:
 * **Maximum size ≈ 2 GiB** because of the *one-shot* API (deliberate: it guarantees that no unverified plaintext is
   emitted). For larger files: segmented AEAD (STREAM construction, like Tink's *streaming AEAD* or `age`), with
   nonce = prefix ‖ counter ‖ last-segment flag.
-* Password-based KEK derivation (Argon2id) and secure storage.
-* Rollback protection and KEK rotation (re-wrapping DEKs without re-encrypting documents).
+* Password-based KEK derivation (Argon2id) and secure storage: done in D6.
+* Rollback protection: done in D5. KEK rotation (re-wrapping DEKs without re-encrypting documents) is still open.
 
 ---
 

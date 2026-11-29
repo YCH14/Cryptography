@@ -60,70 +60,51 @@ from vault.hybrid.keys import (
     load_public_key_file,
 )
 
-# 1. Cada persona genera su par de claves; la pública se comparte, la privada nunca.
+# 1. Each person generates a key pair; the public key is shared, the private key never.
 alice_priv, alice_pub = generate_x25519_keypair()
 bob_priv, bob_pub = generate_x25519_keypair()
-save_private_key_pem(alice_priv, Path("alice_priv.pem"), password=b"una-frase-larga")
+save_private_key_pem(alice_priv, Path("alice_priv.pem"), password=b"a-long-passphrase")
 save_public_key_pem(alice_pub, Path("alice_pub.pem"))
 
-# 2. Verifica la huella de cada clave pública por otro canal antes de cifrar.
+# 2. Check the fingerprint of each public key through another channel before encrypting.
 print(get_public_key_fingerprint(load_public_key_file(Path("alice_pub.pem"))))
 
-# 3. Se cifra UNA vez; la DEK se envuelve por separado para cada destinatario.
-Path("contrato.pdf").write_bytes(b"%PDF- contenido confidencial")
+# 3. Encrypt ONCE; the DEK is wrapped separately for each recipient.
+Path("contract.pdf").write_bytes(b"%PDF- confidential content")
 encrypt_file_hybrid(
-    Path("contrato.pdf"),
+    Path("contract.pdf"),
     recipients=[("alice", alice_pub), ("bob", bob_pub)],
-    output_path=Path("contrato.vlt3"),
-    metadata={"departamento": "legal"},     # opcional: autenticado, en claro
-    # include_filename=False,               # no guardar el nombre original
+    output_path=Path("contract.vlt3"),
+    metadata={"department": "legal"},       # optional: authenticated, in the clear
+    # include_filename=False,               # do not store the original file name
 )
 
-# 4. Cada destinatario descifra de forma independiente con su clave privada.
-alice_priv = load_private_key_file(Path("alice_priv.pem"), password=b"una-frase-larga")
-decrypt_file_hybrid(Path("contrato.vlt3"), "alice", alice_priv, Path("contrato_alice.pdf"))
-decrypt_file_hybrid(Path("contrato.vlt3"), "bob", bob_priv, Path("contrato_bob.pdf"))
+# 4. Each recipient decrypts independently with their own private key.
+alice_priv = load_private_key_file(Path("alice_priv.pem"), password=b"a-long-passphrase")
+decrypt_file_hybrid(Path("contract.vlt3"), "alice", alice_priv, Path("contract_alice.pdf"))
+decrypt_file_hybrid(Path("contract.vlt3"), "bob", bob_priv, Path("contract_bob.pdf"))
 
-# 5. Para leer también filename y metadata (sólo se devuelven si el tag verifica):
-doc = decrypt_document_hybrid(Path("contrato.vlt3").read_bytes(), "alice", alice_priv)
-print(doc.filename, doc.metadata)           # contrato.pdf {'departamento': 'legal'}
+# 5. To read filename and metadata too (they are returned only if the tag verifies):
+doc = decrypt_document_hybrid(Path("contract.vlt3").read_bytes(), "alice", alice_priv)
+print(doc.filename, doc.metadata)           # contract.pdf {'department': 'legal'}
 
-# 6. Quien no es destinatario, o usa la clave equivocada, no obtiene nada.
+# 6. Someone who is not a recipient, or uses the wrong key, gets nothing.
 carol_priv, _ = generate_x25519_keypair()
 try:
-    decrypt_file_hybrid(Path("contrato.vlt3"), "carol", carol_priv, Path("x.pdf"))
+    decrypt_file_hybrid(Path("contract.vlt3"), "carol", carol_priv, Path("x.pdf"))
 except RecipientNotFoundError:
-    print("Carol no figura en la lista de destinatarios")
+    print("Carol is not in the recipient list")
 except DecryptionFailedError:
-    print("Contenedor manipulado o clave incorrecta")   # no se escribe nada en disco
+    print("Container tampered with, or wrong key")   # nothing is written to disk
 ```
 
-**Cómo se elige tu entrada.** El segundo argumento puede ser tu `id` lógico (`"alice"`), la huella SHA-256 de tu clave
-pública (64 hex en minúscula) o `None` para usar la huella de tu clave privada. La forma de huella está reservada, de modo
-que un `id` nunca puede confundirse con una huella; no hay *fallback* entre ambos. Detalle en
-[docs/hybrid_design_d3.md §4.1](docs/hybrid_design_d3.md).
+**How your entry is chosen.** The second argument can be your logical `id` (`"alice"`), the SHA-256 fingerprint of your public key (64 lowercase hex characters) or `None` to use the fingerprint of your private key. The fingerprint form is reserved, so an `id` can never be mistaken for a fingerprint, and there is no fallback between the two. Details in [docs/hybrid_design_d3.md §4.1](docs/hybrid_design_d3.md) (written in Spanish).
 
-**Qué no hace D3.** No autentica a quién cifró (no hay firma del remitente), no revoca accesos ya concedidos y no oculta
-la lista de destinatarios ni los metadatos (van en claro, autenticados). Ver §4.5 del documento de diseño.
+**What D3 does not do.** It does not authenticate who encrypted (the sender signature is added in D5), it does not revoke access already granted (key revocation is added in D6) and it does not hide the recipient list or the metadata (they are in the clear, but authenticated). See §4.5 of the design document.
 
-## Live demo (D4)
+## Demo
 
-`demo.py` runs the four scenarios required for the midterm review with one command. It generates temporary keys and files, and cleans up when it finishes.
-
-```bash
-# from D3-Hybrid-Encryption/, with the virtual environment active
-python demo.py             # pauses between scenarios (press Enter)
-python demo.py --no-pause  # runs everything at once
-```
-
-| # | Scenario | Expected result |
-|---|---|---|
-| 1 | Alice encrypts a file and decrypts it | Restored file has the same SHA-256 |
-| 2 | One container shared with Alice and Bob | Both decrypt the identical file |
-| 3 | Eve (not a recipient), also pretending to be Alice | Refused, no output file |
-| 4 | One ciphertext byte modified, or Bob removed from the recipient list | Decryption fails |
-
-The script exits with code 0 only if every scenario behaves as expected.
+A scripted demo of the complete application with three users (Alice, Bob and Carol) is in [`../examples/`](../examples/). From the repository root: `python examples/demo.py`. The D3 scenarios (encrypting for several recipients, a non-recipient refused, a modified ciphertext or recipient list rejected) are covered by the tests in [`tests/hybrid/`](tests/hybrid/).
 
 ## Architecture
 

@@ -147,7 +147,7 @@ Coverage check: every asset (A1–A4), every security requirement (SR1–SR5), e
 
 ## 8. CLI Interface
 
-The vault is operated from the console with `python -m vault` (D6), in alignment with the architectural diagram. Run without arguments it opens a guided menu (in Spanish); every action is also a subcommand for scripts. A home folder (`--home`, `$VAULT_HOME` or `~/.vault`) holds the Key Store, the contacts, the trusted signers and the replay record.
+The vault is operated from the console with `python -m vault` (D6), in alignment with the architectural diagram. Run without arguments it opens a guided menu (in English); every action is also a subcommand for scripts. A home folder (`--home`, `$VAULT_HOME` or `~/.vault`) holds the Key Store, the contacts, the trusted signers and the replay record.
 
 1. **`init`**: Creates the "private key material" (an X25519 key for decryption and an Ed25519 key for signing) and secures it in the local Key Store using a user-provided password. It also makes the owner trust their own signing key.
 2. **`export`, `contacts add`, `trust add`**: Share public keys. `contacts add` (encryption keys) and `trust add` (signing keys) accept a key only if the fingerprint that the other person gave through another channel matches (C11).

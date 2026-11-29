@@ -33,4 +33,4 @@ The design has three zones separated by trust boundaries:
 ## Trust assumptions and limits
 
 Assumed: secure OS randomness, authentic public keys, endpoints free of malware.
-Known limits: no sender signature yet, no revocation, no forward secrecy, replay is not detected. Out of scope: denial of service on storage and protection after decryption.
+Known limits of D3 alone: no sender signature, no revocation, no forward secrecy, replay is not detected. The final system adds the signature and replay detection (D5) and revocation (D6); there is still no forward secrecy. Out of scope: denial of service on storage and protection after decryption.
